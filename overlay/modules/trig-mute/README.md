@@ -16,8 +16,10 @@ The mute is kept in the pattern itself, in the trig's condition value:
 stock uses 0..64, and a muted trig holds its condition + 65. So it is saved
 with the bank, copied and pasted with the trig or pattern, and kept over a
 power cycle (the battery copy of the bank), with nothing of its own on the
-card or in battery RAM. Stock firmware reads a value above 64 as "no
-condition": there, a muted trig plays and its condition shows ERR.
+card or in battery RAM. Stock firmware's pattern check after a load
+(0x4009a858) clamps a value above 64 to 64: there, and in any image without
+TRIG MUTE, a muted trig loads as an unmuted 8:8 trig, and saving the project
+loses the mute and the trig's own condition.
 
 Hooks (1.40C): the step handler's condition test (a muted trig fails it,
 as a failed condition does: no trig, no locks; recorder trigs still run),

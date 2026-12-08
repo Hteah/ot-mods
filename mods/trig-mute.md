@@ -30,8 +30,11 @@ and without a hit, or for building variations.
 - Trigs with the 7:8 or 8:8 condition can't be muted (`CAN'T MUTE 7:8 8:8`).
 - Recorder trigs on a muted step still run.
 - The mute is stored in the pattern itself, so it saves with the bank, copies
-  and pastes with trigs and patterns, and survives a power cycle. On a stock
-  OS a muted trig plays and its condition shows ERR.
+  and pastes with trigs and patterns, and survives a power cycle.
+- Open these projects only in an image with TRIG MUTE. A stock OS, or any
+  image without TRIG MUTE, loads every muted trig as an unmuted 8:8 trig: the
+  mute and the trig's own condition are gone, and saving the project there
+  makes that permanent.
 - A red + green flash on a step is the stock sample-lock flash, not the mute.
 - MIDI tracks are not handled (FUNC there is stock).
 

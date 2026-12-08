@@ -127,7 +127,8 @@ This is unofficial firmware: use it at your own risk.
 
 Projects stay readable on stock: soft steps are ordinary VOL locks, trig modes
 are a comment line stock skips, and sampler takes are ordinary WAVs. The only
-loss is that muted trigs play again (their condition shows ERR on stock).
+loss is muted trigs: stock loads each one as an unmuted 8:8 trig, and saving
+the project there loses the mute and the trig's own condition.
 
 ---
 

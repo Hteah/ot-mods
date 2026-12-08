@@ -6,8 +6,8 @@ The mute is stored in the trig word's condition (bits 6-0): stock uses
 0..64, a muted trig holds condition + 65. So the pattern carries it through
 save, load, the battery copy (power cycle), copy and paste with no file or
 battery RAM of its own. 7:8 and 8:8 (63, 64) leave no room and cannot be
-muted. Stock firmware plays a muted trig (it reads > 64 as no condition)
-and shows ERR for its condition.
+muted. Stock firmware, and any image without TRIG MUTE, clamps a muted
+trig's condition to 64 when it loads the pattern: an unmuted 8:8 trig.
 
 Five detours, one poke and one key table, sites read from the disassembly
 of 1.40C:

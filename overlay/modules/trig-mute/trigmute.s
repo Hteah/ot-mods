@@ -7,7 +7,8 @@
 | trig holds condition + 65 (65..127), so 7:8 and 8:8 cannot be muted. The
 | pattern carries it: stock's save, load, battery copy, copy and paste need
 | nothing. Placing or removing a trig clears the condition, and the mute.
-| Stock firmware plays a muted trig (> 64 = no condition) and shows ERR.
+| Stock firmware clamps a muted trig's condition to 64 at a pattern load
+| (0x4009a858): it comes back as an unmuted 8:8 trig.
 |
 | tmu_gate (step handler 0x4009d34e, the condition test): a muted trig
 |          skips as a failed condition does -- no trig, no locks; recorder

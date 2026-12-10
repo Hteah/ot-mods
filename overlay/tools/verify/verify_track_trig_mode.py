@@ -1,37 +1,39 @@
 #!/usr/bin/env python3
-"""TRACK TRIG MODE under the port: per-track CHROMATIC / SLOTS / SLICES,
-saved with the project.
+"""TRACK TRIG MODE under the port: each audio track keeps its own trig mode
+(all six, since 9 Dec 2026), saved with the project.
 
     python3 tools/verify/verify_track_trig_mode.py REMIX
 
-Each boot loads a project whose project.work holds "#TRIG_MODES=12300000"
-(T1 CHROMATIC, T2 SLOTS, T3 SLICES). A FUNC hold's first UP / DOWN opens
-the trig-mode popup; the second steps it.
+Each boot loads a project whose project.work holds "#TRIG_MODES=12300456"
+(T1 CHROMATIC, T2 SLOTS, T3 SLICES, T4 T5 unset, T6 TRACKS, T7 QUICK MUTE,
+T8 DELAY CONTROL). A FUNC hold's first UP / DOWN opens the trig-mode popup;
+the second steps it.
 
-  load     the project loads: tm_mode reads 1 2 3 0 0 0 0 0.
+  load     the project loads: tm_mode reads 1 2 3 0 0 4 5 6.
   switch   (MKI) the load shows T1's CHROMATIC (tm_boot); FUNC + DOWN ->
            SLOTS, kept for T1; T2 -> its own SLOTS (no change), T3 -> SLICES;
-           FUNC + DOWN -> QUICK MUTE, not kept; T1 -> still QUICK MUTE
-           (global); FUNC + UP steps out of it to SLICES, which lands on
-           T1's own SLOTS instead and writes nothing (28 Oct 2026, on the
-           MKI: a step out of QUICK MUTE overwrote the track's mode); T2,
-           T1 -> SLOTS, no change; FUNC + UP -> CHROMATIC, kept for T1 (the
-           list's cursor was moved to SLOTS). The trig mode's writes are,
-           in order, 1 2 3 4 3 2 1.
+           FUNC + DOWN -> QUICK MUTE, kept for T3; T1 -> its own SLOTS;
+           FUNC + UP -> CHROMATIC, kept for T1; T2 -> SLOTS; T1 -> CHROMATIC;
+           FUNC + UP -> TRACKS, kept for T1; T3 -> its QUICK MUTE; T1 -> its
+           TRACKS (Modwerk #2842: this showed T1's older CHROMATIC while
+           TRACKS was global); TRIG 2 in TRACKS trigs track 2 and selects
+           nothing, so the mode stays; T7 -> QUICK MUTE, T8 -> DELAY
+           CONTROL, T6 -> TRACKS (from the project line). The trig mode's
+           writes are, in order, 1 2 3 4 2 1 2 1 0 4 0 4 5 0.
   save     (MKII, FUNC + PROJ) the load shows T1's CHROMATIC; T4 (unset)
            keeps it; FUNC + DOWN -> SLOTS, kept for T4; SAVE: the saved
-           project.work has "#TRIG_MODES=12320000" right before [/SETTINGS].
+           project.work has "#TRIG_MODES=12320456" right before [/SETTINGS].
   stock    that saved card on the stock OS (out/raw/section_3_MAIN_OS.bin):
            the parser ends at its success return 0x4008827a, never at the
            unknown-key error 0x40086d3a (-51). The comment keeps the project
            loading on stock.
-  reload   the saved card on this image: tm_mode reads 1 2 3 2 0 0 0 0.
+  reload   the saved card on this image: tm_mode reads 1 2 3 2 0 4 5 6.
   power    a power cycle: the saved card, CS1 as the save left it, the
            firmware's own power-up load (no LOAD PROJECT post; it restores
            from CS1 and never parses project.work -- 27 Oct 2026 on the MKI
            the modes were gone after a power cycle while the table was
            DRAM). The current track T4's SLOTS shows at the load (tm_boot);
-           T2 -> its own SLOTS (no change), T3 -> SLICES.
+           T2 -> its own SLOTS (no change), T3 -> SLICES, T6 -> TRACKS.
 
 Cannot see: the trig LEDs and the mode label (DRAW_MODE is called; what it
 draws is not decoded here), MIDI mode, the hardware.
@@ -58,8 +60,9 @@ TMODE = 0x460D16F0
 TM = 0x100F85E8                        # the table, battery RAM (CS1)
 OK_RET, BAD_KEY = 0x4008827A, 0x40086D3A
 YES, NO, FUNC, UP, DOWN, PROJ = 0x31, 0x32, 0x2D, 0x33, 0x20, 0x1C
-T1, T2, T3, T4 = 0x10, 0x11, 0x12, 0x13
-WORK = "#TRIG_MODES=12300000\n[STATES]\nBANK=0\n\n"
+T1, T2, T3, T4, T6, T7, T8 = 0x10, 0x11, 0x12, 0x13, 0x15, 0x16, 0x17
+TRIG2 = 0x01
+WORK = "#TRIG_MODES=12300456\n[STATES]\nBANK=0\n\n"
 
 
 def tap(t, k):
@@ -73,7 +76,8 @@ def step(t, k):
 
 PRE = tap(1500, YES) + tap(3000, YES) + tap(5000, YES)          # the date dialog
 SWITCH = (PRE + step(6000, DOWN) + tap(8200, T2) + tap(9200, T3) + step(10200, DOWN) + tap(12400, T1)
-          + step(13400, UP) + tap(15600, T2) + tap(16600, T1) + step(17600, UP), 20000)
+          + step(13400, UP) + tap(15600, T2) + tap(16600, T1) + step(17600, UP) + tap(19800, T3) + tap(20800, T1)
+          + tap(21800, TRIG2) + tap(22800, T7) + tap(23800, T8) + tap(24800, T6), 26000)
 SAVE = ([f"500 key {NO:#x} down", f"560 key {NO:#x} up"] + tap(2000, T4) + step(3000, DOWN) + tap(5500, NO)
         + [f"6500 key {FUNC:#x} down", f"6560 key {PROJ:#x} down", f"6620 key {PROJ:#x} up", f"6680 key {FUNC:#x} up"]
         + tap(8000, YES), 40000)
@@ -143,7 +147,7 @@ def main():
     with ThreadPoolExecutor(max_workers=3) as pool:
         st = pool.submit(boot, OUT / "save", "stock", STOCK, saved, [], 100, tm)
         rl = pool.submit(boot, OUT / "save", "reload", image, saved, [], 100, tm)
-        pw = pool.submit(boot, OUT / "save", "power", image, saved, tap(1500, T2) + tap(2500, T3), 3500, tm, True,
+        pw = pool.submit(boot, OUT / "save", "power", image, saved, tap(1500, T2) + tap(2500, T3) + tap(3500, T6), 4500, tm, True,
                          ("--boot-load", "--cs1-in", OUT / "save" / "cs1.bin"))
         (rc_st, log_st), (rc_rl, log_rl), (rc_pw, log_pw) = st.result(), rl.result(), pw.result()
 
@@ -156,20 +160,21 @@ def main():
 
     check(rc_sw == rc_sv == rc_st == rc_rl == rc_pw == 0, "every boot exits 0")
     parsed = [int(v, 0) for v in re.findall(r"<- (\S+) \(1\) at pc", log_sw)][:8]
-    check(parsed == [1, 2, 3, 0, 0, 0, 0, 0], "load: tm_mode 1 2 3 0 0 0 0 0 from #TRIG_MODES=")
+    check(parsed == [1, 2, 3, 0, 0, 4, 5, 6], "load: tm_mode 1 2 3 0 0 4 5 6 from #TRIG_MODES=")
     got = modes(log_sw)
-    check(got == [1, 2, 3, 4, 3, 2, 1], f"switch: trig mode writes 1 2 3 4 3 2 1 (got {' '.join(map(str, got))})")
-    check(table(log_sw, tm)[:4] == [1, 2, 3, 0],
-          f"switch: tm_mode 1 2 3 0 (QUICK MUTE not kept, its exit kept T1's SLOTS) (got {table(log_sw, tm)[:4]})")
+    want = [1, 2, 3, 4, 2, 1, 2, 1, 0, 4, 0, 4, 5, 0]
+    check(got == want, f"switch: trig mode writes {' '.join(map(str, want))} (got {' '.join(map(str, got))})")
+    check(table(log_sw, tm) == [4, 2, 5, 0, 0, 4, 5, 6],
+          f"switch: tm_mode 4 2 5 0 0 4 5 6 (T1 TRACKS, T3 QUICK MUTE kept) (got {table(log_sw, tm)})")
     files = emu_card.extract_image(saved.read_bytes()) if saved.is_file() else {}
     text = files.get("OCTABAM/TMODE/project.work", b"").decode(errors="replace")
-    check("#TRIG_MODES=12320000\r\n[/SETTINGS]" in text, "save: #TRIG_MODES=12320000 before [/SETTINGS]")
+    check("#TRIG_MODES=12320456\r\n[/SETTINGS]" in text, "save: #TRIG_MODES=12320456 before [/SETTINGS]")
     check(f"at {OK_RET:#x}" in log_st and f"at {BAD_KEY:#x}" not in log_st,
           "stock: the saved project parses to success, no unknown-key error")
-    check(table(log_rl, tm)[:8] == [1, 2, 3, 2, 0, 0, 0, 0], "reload: tm_mode 1 2 3 2 0 0 0 0")
+    check(table(log_rl, tm)[:8] == [1, 2, 3, 2, 0, 4, 5, 6], "reload: tm_mode 1 2 3 2 0 4 5 6")
     check("at 0x400866c4" not in log_pw, "power: the power-up load does not parse project.work (CS1 kept)")
     got = [m for i, m in enumerate(modes(log_pw)) if i == 0 or m != modes(log_pw)[i - 1]]   # the load writes once a bank read
-    check(got == [2, 3], f"power: T4 SLOTS at the load, T2 SLOTS, T3 SLICES (got {' '.join(map(str, got))})")
+    check(got == [2, 3, 0], f"power: T4 SLOTS at the load, T2 SLOTS, T3 SLICES, T6 TRACKS (got {' '.join(map(str, got))})")
     if fails:
         print(f"  verify_track_trig_mode: {len(fails)} FAIL")
         return 1

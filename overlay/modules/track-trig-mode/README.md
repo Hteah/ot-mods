@@ -1,23 +1,26 @@
 # TRACK TRIG MODE
 
-Each audio track keeps its own trig mode: CHROMATIC, SLOTS or SLICES.
+Each audio track keeps its own trig mode: TRACKS, CHROMATIC, SLOTS, SLICES,
+QUICK MUTE or DELAY CONTROL.
 
-- Hold FUNC and press UP / DOWN to pick a trig mode as usual. A CHROMATIC,
-  SLOTS or SLICES pick is kept for the track you are on.
+- Hold FUNC and press UP / DOWN to pick a trig mode as usual. The pick is
+  kept for the track you are on.
 - Change track: the trig keys switch to that track's own mode.
-- TRACKS, QUICK MUTE and DELAY CONTROL stay global: picked, they stay on
-  whatever track you change to, and they are not kept for a track.
-- Stepping out of TRACKS, QUICK MUTE or DELAY CONTROL with FUNC + UP / DOWN
-  lands on the track's own mode and never overwrites it (a track with no
-  mode yet keeps the pick). Only a step between CHROMATIC, SLOTS and SLICES
-  changes a track's mode.
 - A track you never picked a mode on takes whatever mode is showing.
+- To leave a track in QUICK MUTE or DELAY CONTROL, change track with the
+  track keys as usual; coming back brings the mode back.
 - The modes are saved with the project (SAVE PROJECT, and project.work)
   and kept over a power cycle (battery RAM, as stock keeps its settings).
 - When a project loads, and at power-up, the current track's own mode shows.
 
+Until 9 Dec 2026 only CHROMATIC, SLOTS and SLICES were kept; TRACKS, QUICK
+MUTE and DELAY CONTROL were global. A Modwerk user put T1 on TRACKS, T2 on
+SLOTS, and found T1 back on its older CHROMATIC (repeat98/modwerk#2842).
+
 The project stores them as one comment line in `[SETTINGS]`:
-`#TRIG_MODES=12300000` (T1..T8: 0 none, 1 CHROMATIC, 2 SLOTS, 3 SLICES).
+`#TRIG_MODES=12300456` (T1..T8: 0 none, 1 CHROMATIC, 2 SLOTS, 3 SLICES,
+4 TRACKS, 5 QUICK MUTE, 6 DELAY CONTROL). An image from before 9 Dec 2026
+stops reading the line at its first digit above 3.
 Stock firmware skips `#` lines, so the project still loads on stock; stock
 refuses a project with a key it does not know, which is why it is a comment.
 
@@ -30,11 +33,13 @@ battery RAM (0x100f85e8).
 
 28 Oct 2026, ACCLOOP16 on the MKI: stepping out of QUICK MUTE wrote the
 mode it passed over onto the track (T1's SLICES became CHROMATIC). Fixed
-as above in ACCLOOP17. The load hook also moved from the bank-read call
+in ACCLOOP17 (a step out of a global mode landed on the track's own); gone
+since 9 Dec 2026, when every mode became the track's own. The load hook also moved from the bank-read call
 (0x40084d60) to just after it (0x40084d66): KITS tells the power-up's load
 by that call's return address.
 
 Measured under the port (`tools/verify/verify_track_trig_mode.py`): track
-changes, QUICK MUTE staying global and its exit keeping the track's mode, the saved line, the saved project
-parsing on the stock OS, reading it back, a power cycle. ACCLOOP15 on the
-MKI: switching, save, reload, power cycle.
+changes for all six modes, the saved line, the saved project parsing on the
+stock OS, reading it back, a power cycle. ACCLOOP15 on the MKI (three
+modes): switching, save, reload, power cycle. All six modes per track: not
+on a unit yet.

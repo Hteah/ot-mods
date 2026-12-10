@@ -307,9 +307,10 @@ detours, a gate. The technical README beside each one lists every site.
 
 ### TRACK TRIG MODE (`modules/track-trig-mode`, 7 detours)
 
-- FUNC + UP / DOWN (`0x40051f18` / `0x40051f88`) record a CHROMATIC / SLOTS /
-  SLICES pick for the track, and track select (`0x40083c3a`) shows the track's
-  own mode. TRACKS / QUICK MUTE / DELAY CONTROL stay global.
+- FUNC + UP / DOWN (`0x40051f18` / `0x40051f88`) record the pick for the
+  track, and track select (`0x40083c3a`) shows the track's own mode. All six
+  modes are kept (table values 1 CHROMATIC, 2 SLOTS, 3 SLICES, 4 TRACKS,
+  5 QUICK MUTE, 6 DELAY CONTROL; 0 = not set).
 - **Persistence:** the project writer (`0x40088da0`) adds `#TRIG_MODES=…` as a
   *comment* line in `[SETTINGS]`, because stock refuses unknown keys but
   skips `#` lines. The parser (`0x400866c4`, `0x400867a2`) reads it back.
@@ -320,6 +321,10 @@ detours, a gate. The technical README beside each one lists every site.
 - **Hardware lesson (ACCLOOP16):** stepping out of QUICK MUTE wrote the mode it
   passed over onto the track. The fix was that only a step *between* the
   three track modes changes a track's mode.
+- **10 Dec 2026:** TRACKS, QUICK MUTE and DELAY CONTROL were global until
+  then, which read as a bug to users (track 1 on TRACKS, track 2 on SLOTS,
+  back on track 1 showed its older CHROMATIC). Every mode is now the track's
+  own, and the step-out rule above is gone with the global modes.
 - **Gate:** `verify_track_trig_mode.py`, which includes the saved project
   parsing on the stock OS and a power cycle.
 

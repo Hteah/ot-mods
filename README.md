@@ -9,7 +9,7 @@ building the OS on your own computer from Elektron's own 1.40C download.
 | **SAMPLER · RESAMPLE · LOOPER · RELOOPER** | four machines that make a track its own sampler: red key in, red key out | [mods/samplers.md](mods/samplers.md) |
 | **ACCENT** | TR-909-style soft and full steps on the trig keys | [mods/accent.md](mods/accent.md) |
 | **PAGE LOOP** | loop the 16-step page you're editing, stay in time | [mods/page-loop.md](mods/page-loop.md) |
-| **TRACK TRIG MODE** | each track remembers CHROMATIC / SLOTS / SLICES | [mods/track-trig-mode.md](mods/track-trig-mode.md) |
+| **TRACK TRIG MODE** | each track remembers its own trig mode (all six) | [mods/track-trig-mode.md](mods/track-trig-mode.md) |
 | **TRIG MUTE** | mute one trig without deleting it | [mods/trig-mute.md](mods/trig-mute.md) |
 
 There are two builds to choose from:
@@ -135,12 +135,14 @@ the project there loses the mute and the trig's own condition.
 ## What's been tested
 
 - **Hardware (MKI):** every mod has run on Hteah's MKI. ACCENT and PAGE LOOP
-  since 25 Oct 2026, TRACK TRIG MODE since 27 Oct, TRIG MUTE since 28 Oct, and
+  since 25 Oct 2026, TRACK TRIG MODE since 27 Oct (all six modes per track
+  since 10 Dec), TRIG MUTE since 28 Oct, and
   all four sampler machines in ACCLOOP32 (8–11 Nov 2026).
-- **The full build *is* ACCLOOP32.** `./install.sh --build 32 --name
-  ACCLOOP32` rebuilds the exact image tested on the MKI, byte for byte
-  (compared against the ACCLOOP32 file that was flashed). With the default name only the
-  version text differs.
+- **The full build is ACCLOOP32 plus one change.** Up to 9 Dec 2026 it
+  rebuilt the exact ACCLOOP32 image tested on the MKI, byte for byte. Since
+  10 Dec 2026 TRACK TRIG MODE keeps all six trig modes per track. That module
+  code ran on the MKI in ACCLOOP36 (Hteah's own, larger set); this exact full
+  build has not been flashed since the change.
 - **The samplers build** uses the same module source but hasn't itself been
   flashed.
 - **Emulator:** `make check` passes for both builds. That's octabam's full

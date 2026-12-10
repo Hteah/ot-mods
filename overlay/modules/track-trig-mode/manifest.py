@@ -1,17 +1,16 @@
-"""TRACK TRIG MODE -- each audio track keeps its own CHROMATIC / SLOTS /
-SLICES trig mode, saved with the project.
+"""TRACK TRIG MODE -- each audio track keeps its own trig mode (TRACKS,
+CHROMATIC, SLOTS, SLICES, QUICK MUTE, DELAY CONTROL), saved with the project.
 
-Pick CHROMATIC, SLOTS or SLICES (FUNC + UP / DOWN) on a track and that
-track keeps it: changing track shows the new track's own mode. TRACKS,
-QUICK MUTE and DELAY CONTROL stay global -- picked, they show on every
-track until another mode is picked; stepping out of one lands on the
-track's own mode and never overwrites it. A track that never had a mode
-picked takes whatever is showing.
+Pick a trig mode (FUNC + UP / DOWN) on a track and that track keeps it:
+changing track shows the new track's own mode. A track that never had a
+mode picked takes whatever is showing. (Until 9 Dec 2026 only CHROMATIC,
+SLOTS and SLICES were kept and the other three were global.)
 
 The modes are saved in project.work as a comment line in [SETTINGS],
-"#TRIG_MODES=dddddddd" (T1..T8; 0 unset, 1 CHROMATIC, 2 SLOTS, 3 SLICES).
-Stock skips '#' lines and refuses a project with an unknown key (-51), so
-a comment keeps the project loading on stock firmware.
+"#TRIG_MODES=dddddddd" (T1..T8; 0 unset, 1 CHROMATIC, 2 SLOTS, 3 SLICES,
+4 TRACKS, 5 QUICK MUTE, 6 DELAY CONTROL). Stock skips '#' lines and refuses
+a project with an unknown key (-51), so a comment keeps the project loading
+on stock firmware.
 
 The table is 8 bytes of battery RAM (CS1 0x100f85e8, between KITS' and
 P2 LOCKS' claims; stock never touches 0x100f859c..0x100fff00 but its
@@ -42,14 +41,14 @@ MODULE = Module(
     proof=Proof.PORT,
     proof_note="verify_track_trig_mode: per-track modes on track change, the "
                "project line written and read back, a power cycle (CS1 kept), under the port",
-    doc="Each audio track keeps its own CHROMATIC / SLOTS / SLICES trig mode, "
+    doc="Each audio track keeps its own trig mode (all six), "
         "saved with the project.",
     linked=(Linked("tmode", "modules/track-trig-mode/trigmode.s", dram=True),),
     detours=(
         Detour(0x40051f18, H("23d0460d16f0"), "tmode", "tm_down",
-               "FUNC + DOWN: keep a CHROMATIC / SLOTS / SLICES pick for the track"),
+               "FUNC + DOWN: keep the pick for the track"),
         Detour(0x40051f88, H("23d0460d16f0"), "tmode", "tm_up",
-               "FUNC + UP: keep a CHROMATIC / SLOTS / SLICES pick for the track"),
+               "FUNC + UP: keep the pick for the track"),
         Detour(0x40083c3a, H("4eb940097460"), "tmode", "tm_trk",
                "audio track select: show the new track's own mode"),
         Detour(0x40084d66, H("4fef00104a80"), "tmode", "tm_boot",
